@@ -90,7 +90,7 @@ function Oferta() {
               <figcaption className="border-t border-border bg-card px-4 py-4">
                 <div className="mb-2 flex justify-center gap-1 text-primary" aria-label="5 estrellas">{Array.from({ length: 5 }, (_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" aria-hidden="true" />)}</div>
                 <blockquote className="font-serif text-xl font-bold">“¡Perdí 11 kg en 5 semanas!”</blockquote>
-                <p className="mt-1 text-xs text-muted-foreground">Rose, 52 años · São Paulo</p>
+                <p className="mt-1 text-xs text-muted-foreground">Rose, 52 años</p>
               </figcaption>
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Testimonio individual. Los resultados pueden variar de una persona a otra.</p>
