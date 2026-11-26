@@ -63,7 +63,7 @@ function Oferta() {
       <div className="mx-auto flex max-w-[420px] flex-col gap-6 px-5 py-8">
         <section className="space-y-4 text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-primary">Método Cuerpo Ligero</p>
-          <h1 className="font-serif text-3xl font-bold leading-tight">Siéntete más liviana en 7 días sin dietas extremas</h1>
+          <h1 className="font-serif text-3xl font-bold leading-tight">Siéntete más liviana sin dietas extremas</h1>
           <p className="text-lg text-muted-foreground">Aprende a armar tu plato, controlar los antojos y seguir comiendo lo que te gusta.</p>
         </section>
         <Offer button="Quiero empezar ahora" />
