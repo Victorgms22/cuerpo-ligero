@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Presentation
+- Keep offer-only styling scoped to `.offer-page` and use asset JSON pointers for uploaded media, so offer redesigns do not change the quiz or tracking.
