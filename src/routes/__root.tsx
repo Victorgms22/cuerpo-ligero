@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { captureUtms } from "../lib/track";
 
 function NotFoundComponent() {
   return (
@@ -124,7 +125,7 @@ fbq('track', 'PageView');`,
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="es">
       <head>
         <HeadContent />
         <noscript>
@@ -141,6 +142,10 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    captureUtms();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

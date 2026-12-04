@@ -182,10 +182,6 @@
 }
 
 @layer components {
-  .quiz-option {
-    @apply flex min-h-14 w-full items-center justify-center gap-3 rounded-[14px] border border-border border-b-[3px] border-b-primary bg-card px-4 py-3 text-center text-base font-medium text-foreground transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.98];
-  }
-  .quiz-option[data-selected="true"] { @apply scale-[1.02] bg-mint; }
   .btn-primary {
     @apply inline-flex min-h-14 w-full items-center justify-center rounded-[14px] bg-primary px-6 text-base font-semibold text-primary-foreground shadow-md transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-40;
   }
@@ -204,8 +200,11 @@
   .offer-photo { background: var(--offer-photo); }
   .offer-buy { background: var(--offer-action); color: var(--primary-foreground); box-shadow: var(--shadow-offer); transition: filter 160ms, transform 160ms; }
   .offer-buy:hover { background: var(--offer-action); filter: brightness(1.08); transform: translateY(-1px); }
+  .offer-sticky { position: fixed; inset-inline: 0; bottom: 0; z-index: 40; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in oklab, var(--background) 92%, transparent); border-top: 1px solid var(--border); backdrop-filter: blur(8px); transform: translateY(110%); transition: transform 200ms ease; pointer-events: none; }
+  .offer-sticky--on { transform: none; pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .offer-buy { transition: none; }
   .offer-buy:hover { transform: none; }
+  .offer-sticky { transition: none; }
 }

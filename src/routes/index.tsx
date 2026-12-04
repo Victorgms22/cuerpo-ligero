@@ -1,256 +1,249 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { QuizProvider, useQuiz } from "@/components/quiz/QuizContext";
-import { steps, TOTAL_QUESTIONS, loadingChecklist, methodIncludes, type QuizStep } from "@/lib/quizData";
-import { trackOnce } from "@/lib/track";
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Check, Heart, Leaf, LockKeyhole, ShoppingBasket, Utensils } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import transformation from "@/assets/cuerpo-ligero-antes-despues.png.asset.json";
+import { PlateSvg } from "@/components/offer/PlateSvg";
+import { faqs, familiarSigns, familiarText, heroChecks, materialDetails, methodIncludes } from "@/lib/offerContent";
+import { CHECKOUT_URL, PRICE, checkoutUrl, trackOnce } from "@/lib/track";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Quiz Cuerpo Ligero — Descubre cómo sentirte más liviana" },
-      { name: "description", content: "Responde 16 preguntas rápidas y recibe tu resumen personalizado. Gratis y sin registro." },
-      { property: "og:title", content: "Quiz Cuerpo Ligero" },
-      { property: "og:description", content: "Descubre cómo sentirte más liviana sin dietas extremas." },
-      { property: "og:type", content: "website" },
+      { title: "Método Cuerpo Ligero — Siéntete más liviana sin dietas extremas" },
+      {
+        name: "description",
+        content:
+          "Aprende a armar tu plato, controlar los antojos y seguir comiendo arroz, pan y tortilla, con un plan simple para empezar hoy.",
+      },
+      { property: "og:title", content: "Método Cuerpo Ligero" },
+      {
+        property: "og:description",
+        content: "Siéntete más liviana sin dietas extremas. Pago único de US$ 7,99.",
+      },
+      { property: "og:type", content: "product" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => (
-    <QuizProvider>
-      <Quiz />
-    </QuizProvider>
-  ),
+  component: SalesPage,
 });
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="mx-auto flex min-h-screen w-full max-w-[480px] flex-col px-5 pb-28 pt-6">{children}</main>;
-}
+const materialIcons = [Utensils, ShoppingBasket, BookOpen, Heart];
 
-function Quiz() {
-  const { state } = useQuiz();
-  if (state.screen === "intro") return <Intro />;
-  if (state.screen === "loading") return <Loading />;
-  if (state.screen === "result") return <Result />;
-  return <Questions />;
-}
-
-function Intro() {
-  const { set } = useQuiz();
-  return (
-    <Shell>
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center animate-step-in">
-        <PlateSvg className="h-28 w-28" />
-        <h1 className="text-3xl font-bold leading-tight text-primary">Descubre cómo sentirte más liviana sin dietas extremas</h1>
-        <p className="text-lg text-muted-foreground">Responde 16 preguntas rápidas (menos de 2 minutos)</p>
-        <button
-          className="btn-primary text-lg"
-          onClick={() => {
-            trackOnce("QuizStart");
-            set({ screen: "quiz", step: 0 });
-          }}
-        >
-          Empezar el quiz →
-        </button>
-        <p className="text-sm text-muted-foreground">100% gratis · Sin registro</p>
-      </div>
-    </Shell>
-  );
-}
-
-function Questions() {
-  const { state, set } = useQuiz();
-  const step = steps[state.step] as QuizStep;
-  const answered = steps.slice(0, state.step).filter((s) => s.kind !== "fact").length;
-  const current = step.kind === "fact" ? answered : answered + 1;
-  const next = () => (state.step + 1 >= steps.length ? set({ screen: "loading" }) : set({ step: state.step + 1 }));
-  const back = () => (state.step === 0 ? set({ screen: "intro" }) : set({ step: state.step - 1 }));
-  const setAnswer = (id: number, v: string | string[]) => set({ answers: { ...state.answers, [id]: v } });
-
-  return (
-    <Shell>
-      <div className="mb-6 space-y-2">
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <button onClick={back} className="rounded px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">← Atrás</button>
-          <span>Pregunta {Math.max(current, 1)} de {TOTAL_QUESTIONS}</span>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-track">
-          <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${(answered / TOTAL_QUESTIONS) * 100}%` }} />
-        </div>
-      </div>
-      <div key={state.step} className="animate-step-in">
-        {step.kind === "single" && (
-          <Single step={step} value={state.answers[step.id] as string | undefined} onPick={(v) => { setAnswer(step.id, v); setTimeout(next, 300); }} />
-        )}
-        {step.kind === "multi" && (
-          <Multi step={step} value={(state.answers[step.id] as string[] | undefined) ?? []} onChange={(v) => setAnswer(step.id, v)} onNext={next} />
-        )}
-        {step.kind === "name" && <NameStep onDone={(name) => { set({ name, screen: "loading" }); }} initial={state.name} />}
-        {step.kind === "fact" && <Fact step={step} onNext={next} />}
-      </div>
-    </Shell>
-  );
-}
-
-function Tip({ text }: { text: string }) {
-  return (
-    <div className="mt-6 flex gap-3 rounded-[14px] bg-muted p-4 text-base text-muted-foreground">
-      <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0 text-coral" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" /></svg>
-      <p><strong className="text-foreground">Dato curioso: </strong>{text}</p>
-    </div>
-  );
-}
-
-function Single({ step, value, onPick }: { step: Extract<QuizStep, { kind: "single" }>; value: string | undefined; onPick: (v: string) => void }) {
-  return (
-    <section>
-      <h2 className="mb-6 text-2xl font-semibold leading-snug">{step.title}</h2>
-      <div className="space-y-3">
-        {step.options.map((o) => (
-          <button key={o} className="quiz-option" data-selected={value === o} onClick={() => onPick(o)}>{o}</button>
-        ))}
-      </div>
-      {step.tip && <Tip text={step.tip} />}
-    </section>
-  );
-}
-
-function Multi({ step, value, onChange, onNext }: { step: Extract<QuizStep, { kind: "multi" }>; value: string[]; onChange: (v: string[]) => void; onNext: () => void }) {
-  return (
-    <section>
-      <h2 className="mb-2 text-2xl font-semibold leading-snug">{step.title}</h2>
-      <p className="mb-6 text-sm text-muted-foreground">Puedes elegir varias opciones</p>
-      <div className="space-y-3">
-        {step.options.map((o) => {
-          const on = value.includes(o);
-          return (
-            <button key={o} role="checkbox" aria-checked={on} className="quiz-option justify-start text-left" data-selected={on} onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}>
-              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 ${on ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>{on && "✓"}</span>
-              {o}
-            </button>
-          );
-        })}
-      </div>
-      {step.tip && <Tip text={step.tip} />}
-      <div className="fixed inset-x-0 bottom-0 bg-background/95 p-4 backdrop-blur">
-        <div className="mx-auto max-w-[480px]"><button className="btn-primary" disabled={value.length === 0} onClick={onNext}>Continuar</button></div>
-      </div>
-    </section>
-  );
-}
-
-function NameStep({ onDone, initial }: { onDone: (n: string) => void; initial: string }) {
-  const [name, setName] = useState(initial);
-  return (
-    <section className="space-y-5">
-      <h2 className="text-2xl font-semibold">¿Cómo te llamas?</h2>
-      <label className="sr-only" htmlFor="name">Tu nombre</label>
-      <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Tu nombre (opcional)" maxLength={40}
-        className="min-h-14 w-full rounded-[14px] border border-input bg-card px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-      <button className="btn-primary" onClick={() => onDone(name.trim())}>Ver mi resultado</button>
-      <button className="w-full text-center text-base text-muted-foreground underline" onClick={() => onDone("")}>Prefiero no decirlo</button>
-    </section>
-  );
-}
-
-function Fact({ step, onNext }: { step: Extract<QuizStep, { kind: "fact" }>; onNext: () => void }) {
-  return (
-    <section className="flex flex-col items-center gap-6 rounded-3xl bg-mint p-6 text-center">
-      <p className="text-sm font-semibold uppercase tracking-wider text-coral">¿Sabías que…?</p>
-      <h2 className="text-2xl font-bold text-primary">{step.title}</h2>
-      {step.plate && <PlateSvg className="h-48 w-48" labels />}
-      <p className="text-lg">{step.text}</p>
-      <button className="btn-primary" onClick={onNext}>{step.button}</button>
-    </section>
-  );
-}
-
-function PlateSvg({ className, labels }: { className?: string; labels?: boolean }) {
-  return (
-    <svg viewBox="0 0 200 200" className={className} role="img" aria-label="Plato: mitad verduras, un cuarto proteína, un cuarto carbohidrato">
-      <circle cx="100" cy="100" r="96" className="fill-card stroke-border" strokeWidth="4" />
-      <path d="M100 100 L100 18 A82 82 0 0 0 100 182 Z" className="fill-primary" />
-      <path d="M100 100 L100 18 A82 82 0 0 1 182 100 Z" className="fill-coral" />
-      <path d="M100 100 L182 100 A82 82 0 0 1 100 182 Z" className="fill-sun" />
-      {labels && (
-        <g className="fill-primary-foreground" fontSize="12" fontWeight="600" textAnchor="middle">
-          <text x="58" y="98">½ Verduras</text>
-          <text x="140" y="68">¼ Proteína</text>
-          <text x="140" y="140" className="fill-foreground">¼ Carbos</text>
-        </g>
-      )}
-    </svg>
-  );
-}
-
-function Loading() {
-  const { set } = useQuiz();
-  const [pct, setPct] = useState(0);
+function useCheckoutHref() {
+  const [href, setHref] = useState(CHECKOUT_URL);
   useEffect(() => {
-    const t = setInterval(() => setPct((p) => Math.min(100, p + 2)), 100);
-    return () => clearInterval(t);
+    setHref(checkoutUrl());
   }, []);
-  useEffect(() => {
-    if (pct < 100) return undefined;
-    const t = setTimeout(() => set({ screen: "result" }), 400);
-    return () => clearTimeout(t);
-  }, [pct, set]);
+  return href;
+}
+
+function BuyButton({ children, href }: { children: React.ReactNode; href: string }) {
   return (
-    <Shell>
-      <div className="flex flex-1 flex-col justify-center gap-6 animate-step-in">
-        <h2 className="text-center text-2xl font-bold text-primary">Preparando tu resumen…</h2>
-        <div className="h-3 w-full overflow-hidden rounded-full bg-track"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} /></div>
-        <p className="text-center text-lg font-semibold">{pct}%</p>
-        <ul className="space-y-3">
-          {loadingChecklist.map((item, i) => {
-            const done = pct >= ((i + 1) / loadingChecklist.length) * 100 - 5;
-            return (
-              <li key={item} className={`flex items-center gap-3 text-base transition ${done ? "text-foreground" : "text-muted-foreground"}`}>
-                <span className={`flex h-6 w-6 items-center justify-center rounded-full ${done ? "bg-primary text-primary-foreground" : "bg-track"}`}>{done ? "✓" : ""}</span>{item}
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </Shell>
+    <Button
+      asChild
+      className="offer-buy h-auto min-h-14 w-full whitespace-normal rounded-lg px-5 py-4 text-base font-bold"
+    >
+      <a
+        href={href}
+        onClick={() => trackOnce("InitiateCheckout", { value: PRICE, currency: "USD" })}
+      >
+        {children}
+        <ArrowRight aria-hidden="true" />
+      </a>
+    </Button>
   );
 }
 
-function Result() {
-  const { state } = useQuiz();
-  useEffect(() => { trackOnce("Lead"); }, []);
-  const a = state.answers;
-  const keep = (a[13] as string[] | undefined) ?? [];
-  const challenge = ((a[6] as string[] | undefined) ?? [])[0];
-  const moment = a[7] as string | undefined;
-  const challengeText = challenge
-    ? moment && moment !== "Todo el día" ? `${challenge}, sobre todo ${moment.toLowerCase()}` : challenge
-    : "—";
-  const rows = [
-    ["Tu objetivo", (a[1] as string) ?? "—"],
-    ["Tu mayor desafío", challengeText],
-    ["Lo que no quieres dejar", keep.length ? keep.join(", ") : "—"],
-    ["Lo que más te ayudaría", (a[15] as string) ?? "—"],
-  ];
+function SalesPage() {
+  const href = useCheckoutHref();
+  const heroButton = useRef<HTMLDivElement>(null);
+  const [showBar, setShowBar] = useState(false);
+
+  useEffect(() => {
+    trackOnce("ViewContent", { content_name: "Método Cuerpo Ligero", value: PRICE, currency: "USD" });
+  }, []);
+
+  useEffect(() => {
+    const el = heroButton.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => setShowBar(!entries[0]?.isIntersecting),
+      { threshold: 0 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <Shell>
-      <div className="space-y-6 animate-step-in">
-        <h1 className="text-3xl font-bold text-primary">{state.name ? `${state.name}, este es tu resumen` : "Este es tu resumen"}</h1>
-        <div className="rounded-3xl bg-mint p-5">
-          <h2 className="mb-3 text-lg font-semibold">Tu perfil</h2>
-          <dl className="space-y-3">
-            {rows.map(([k, v]) => (<div key={k}><dt className="text-sm text-muted-foreground">{k}</dt><dd className="text-base font-medium">{v}</dd></div>))}
-          </dl>
-        </div>
-        <div className="rounded-3xl border-2 border-coral p-5">
-          <h2 className="mb-2 text-lg font-semibold text-coral">Buenas noticias</h2>
-          <p>Con el Método Cuerpo Ligero no tienes que dejar {(keep[0] ?? "tus comidas favoritas").toLowerCase()}. Aprendes a armar tu plato en 1 minuto, controlar los antojos y comer rico sin dietas extremas.</p>
-        </div>
-        <ul className="space-y-2">
-          {methodIncludes.map((m) => (<li key={m} className="flex gap-3"><span className="font-bold text-primary">✓</span>{m}</li>))}
-        </ul>
-        <Link to="/oferta" className="btn-coral animate-soft-pulse normal-case">Ver mi Método Cuerpo Ligero →</Link>
-        <p className="text-center text-sm text-muted-foreground">Material educativo. No reemplaza la orientación de un profesional de la salud.</p>
+    <main className="offer-page min-h-screen bg-background">
+      <div className="bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground">
+        Acceso inmediato · Pago único de US$ 7,99
       </div>
-    </Shell>
+
+      <section className="mx-auto w-full max-w-md px-5 pb-8 pt-6 text-center">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary">
+          Para mujeres cansadas de las dietas extremas
+        </p>
+        <h1 className="font-serif text-[2rem] font-bold leading-tight text-primary sm:text-5xl">
+          Siéntete más liviana sin dietas extremas
+        </h1>
+        <p className="mx-auto mt-3 max-w-lg text-base leading-relaxed text-muted-foreground">
+          Aprende a armar tu plato, controlar los antojos y seguir comiendo arroz, pan y tortilla,
+          con un plan simple para empezar hoy.
+        </p>
+        <ul className="mx-auto mt-5 max-w-sm space-y-2 text-left">
+          {heroChecks.map((item) => (
+            <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
+              <Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              {item}
+            </li>
+          ))}
+        </ul>
+        <div ref={heroButton} className="mt-6">
+          <BuyButton href={href}>Quiero empezar hoy</BuyButton>
+        </div>
+        <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <LockKeyhole className="h-3.5 w-3.5" aria-hidden="true" />
+          Pago único · Sin suscripción · Acceso inmediato
+        </p>
+      </section>
+
+      <section className="border-y border-border bg-mint px-5 py-10">
+        <div className="mx-auto w-full max-w-md">
+          <h2 className="text-center font-serif text-3xl font-bold text-primary">¿Te suena familiar?</h2>
+          <ul className="my-6 space-y-3">
+            {familiarSigns.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm leading-relaxed">
+                <Check className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <p className="border-l-2 border-coral pl-5 text-sm leading-relaxed text-muted-foreground">
+            {familiarText}
+          </p>
+        </div>
+      </section>
+
+      <section className="px-5 py-10 text-center">
+        <div className="mx-auto w-full max-w-md">
+          <h2 className="font-serif text-3xl font-bold text-primary">El Plato Ligero: la base del método</h2>
+          <PlateSvg className="mx-auto my-6 h-56 w-56" labels />
+          <p className="mx-auto max-w-sm text-base leading-relaxed">
+            Con esta proporción puedes comer arroz, pan y tortilla sin pasar hambre.
+          </p>
+          <div className="mt-6">
+            <BuyButton href={href}>Quiero aprender mi Plato Ligero</BuyButton>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-border bg-mint px-5 py-10">
+        <div className="mx-auto w-full max-w-md">
+          <h2 className="text-center font-serif text-3xl font-bold text-primary">
+            Qué incluye el Método Cuerpo Ligero
+          </h2>
+          <ul className="my-7 grid gap-4 sm:grid-cols-2">
+            {methodIncludes.map((item, i) => {
+              const Icon = materialIcons[i] ?? BookOpen;
+              return (
+                <li key={item} className="rounded-lg border border-border bg-card p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
+                    <span className="font-serif text-xl text-muted-foreground">0{i + 1}</span>
+                  </div>
+                  <h3 className="font-semibold leading-snug">{item}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{materialDetails[i]}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      <section className="px-5 py-10 text-center">
+        <figure className="mx-auto w-full max-w-sm">
+          <div className="offer-photo overflow-hidden rounded-lg border border-border">
+            <div className="relative">
+              <div className="absolute inset-x-0 top-3 z-10 flex justify-around text-xs font-semibold">
+                <span className="rounded-full bg-background/95 px-3 py-1 text-muted-foreground">Antes</span>
+                <span className="rounded-full bg-primary px-3 py-1 text-primary-foreground">Después</span>
+              </div>
+              <img
+                src={transformation.url}
+                alt="Foto de antes y después compartida en el testimonio de Rose"
+                className="mx-auto h-[290px] w-full object-contain pt-7 sm:h-[310px]"
+                loading="lazy"
+              />
+            </div>
+            <figcaption className="border-t border-border bg-card px-4 py-4">
+              <div className="mb-2 flex justify-center gap-1 text-primary" aria-label="5 estrellas">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Heart key={i} className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                ))}
+              </div>
+              <blockquote className="font-serif text-xl font-bold">“¡Perdí 11 kg en 5 semanas!”</blockquote>
+              <p className="mt-1 text-xs text-muted-foreground">Rose, 52 años</p>
+            </figcaption>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            Testimonio individual. Los resultados pueden variar de una persona a otra.
+          </p>
+        </figure>
+      </section>
+
+      <section className="px-5 pb-10 text-center">
+        <div className="mx-auto w-full max-w-md">
+          <p>
+            <span className="block text-sm text-muted-foreground">Acceso completo por solo</span>
+            <span className="my-2 block font-serif text-5xl font-bold text-primary">US$ 7,99</span>
+            <span className="block text-sm text-muted-foreground">Pago único. Sin suscripción.</span>
+          </p>
+          <div className="mt-5">
+            <BuyButton href={href}>Quiero mi Método Cuerpo Ligero</BuyButton>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-t border-border bg-mint px-5 py-10">
+        <div className="mx-auto w-full max-w-md">
+          <h2 className="text-center font-serif text-3xl font-bold text-primary">Preguntas frecuentes</h2>
+          <Accordion type="single" collapsible className="mt-6">
+            {faqs.map((faq, i) => (
+              <AccordionItem key={faq.q} value={`faq-${i}`}>
+                <AccordionTrigger className="text-left text-base font-semibold">{faq.q}</AccordionTrigger>
+                <AccordionContent className="text-sm leading-relaxed text-muted-foreground">{faq.a}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
+      </section>
+
+      <section className="px-5 py-10 text-center">
+        <div className="mx-auto w-full max-w-md">
+          <Leaf className="mx-auto mb-4 h-7 w-7 text-primary" aria-hidden="true" />
+          <h2 className="font-serif text-3xl font-bold text-primary">Tu próximo paso puede ser simple.</h2>
+          <p className="mx-auto mb-6 mt-3 max-w-md text-sm text-muted-foreground">
+            Sin dejar tus comidas favoritas. Sin empezar otra dieta extrema.
+          </p>
+          <BuyButton href={href}>Quiero comenzar hoy</BuyButton>
+        </div>
+      </section>
+
+      <footer className="space-y-3 px-5 pb-28 pt-8 text-center">
+        <p className="font-serif font-bold text-primary">Cuerpo Ligero</p>
+        <p className="mx-auto max-w-lg text-xs leading-relaxed text-muted-foreground">
+          Material educativo. No reemplaza la orientación de un profesional de la salud.
+        </p>
+      </footer>
+
+      <div className={`offer-sticky${showBar ? " offer-sticky--on" : ""}`} aria-hidden={!showBar}>
+        <div className="mx-auto w-full max-w-md">
+          <BuyButton href={href}>Quiero empezar hoy · US$ 7,99</BuyButton>
+        </div>
+      </div>
+    </main>
   );
 }
