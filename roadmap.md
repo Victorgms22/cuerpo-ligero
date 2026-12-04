@@ -1,0 +1,3 @@
+- [ ] Ler e aplicar o pedido mais recente enviado pelo usuário.
+- [ ] Preservar o quiz longo, a oferta e o Pixel onde o pedido exigir.
+- [ ] Verificar as páginas alteradas no navegador.
